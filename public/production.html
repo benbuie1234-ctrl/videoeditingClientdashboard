@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Production Desk — Content Hub</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body class="production">
+    <div id="devbar"></div>
+    <header class="topbar">
+      <div class="wrap wide topbar-row">
+        <div>
+          <h1>Production Desk</h1>
+          <p id="summary" class="summary">Loading…</p>
+        </div>
+        <div class="topbar-actions">
+          <a id="client-link" class="btn ghost" href="/client" hidden>View Damien's page</a>
+          <button id="new-video" class="btn primary">+ New video</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap wide">
+      <section aria-labelledby="h-todo">
+        <h2 id="h-todo">Your to-do</h2>
+        <div id="todo" class="cards todo"></div>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button role="tab" data-tab="board" class="tab">🗂 Board</button>
+        <button role="tab" data-tab="deadlines" class="tab">⏰ Deadlines</button>
+        <button role="tab" data-tab="calendar" class="tab">📅 Calendar</button>
+      </nav>
+
+      <section id="tab-board" class="tab-panel">
+        <p class="section-help">Click a card to open it. On a computer you can also drag cards between columns.</p>
+        <div id="board" class="board"></div>
+      </section>
+      <section id="tab-deadlines" class="tab-panel" hidden>
+        <div id="deadlines"></div>
+      </section>
+      <section id="tab-calendar" class="tab-panel" hidden>
+        <p class="section-help legend">
+          <span class="cal-ev k-shoot">🎥 Shoot</span>
+          <span class="cal-ev k-edit">✂️ Edit due</span>
+          <span class="cal-ev k-publish">📤 Post</span>
+        </p>
+        <div id="calendar" class="calendar"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/production.js"></script>
+  </body>
+</html>

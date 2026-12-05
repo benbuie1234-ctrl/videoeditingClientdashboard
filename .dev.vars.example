@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local testing. Lets you switch roles at /dev/as/<role>.
+DEV_MODE=true

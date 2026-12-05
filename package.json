@@ -1,0 +1,26 @@
+{
+  "name": "damien-content-hub",
+  "version": "1.0.0",
+  "description": "Content hub for Damien May: client page + production desk on Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply damien-content-hub --local",
+    "db:seed:local": "node scripts/seed-local.mjs",
+    "db:migrate:remote": "wrangler d1 migrations apply damien-content-hub --remote",
+    "deploy": "wrangler d1 migrations apply damien-content-hub --remote && wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benbuie1234-ctrl/videoeditingClientdashboard.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/benbuie1234-ctrl/videoeditingClientdashboard/issues"
+  },
+  "homepage": "https://github.com/benbuie1234-ctrl/videoeditingClientdashboard#readme",
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  },
+  "private": true
+}

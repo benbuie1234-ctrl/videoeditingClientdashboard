@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "damien-content-hub",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // The pages in /public are served by the Worker so every request is
+  // checked for a login first.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+
+  // Create the database once with:  npx wrangler d1 create damien-content-hub
+  // then paste the database_id it prints below.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "damien-content-hub",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Who can log in, and the Cloudflare Access settings, are NOT stored here
+  // (this repo is public). Set them in the Cloudflare dashboard under
+  // Workers & Pages > damien-content-hub > Settings > Variables and Secrets:
+  //   EDITOR_EMAILS, VIDEOGRAPHER_EMAILS, CLIENT_EMAILS  (comma-separated)
+  //   ACCESS_TEAM_DOMAIN  e.g. yourteam.cloudflareaccess.com
+  //   ACCESS_AUD          the Application Audience (AUD) tag
+  // keep_vars stops a deploy from wiping those dashboard settings.
+  "keep_vars": true,
+
+  "vars": {
+    "CLIENT_NAME": "Damien",
+    "EDITOR_NAME": "Ben",
+    "VIDEOGRAPHER_NAME": "Videographer"
+  }
+}
