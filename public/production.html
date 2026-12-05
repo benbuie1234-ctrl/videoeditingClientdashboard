@@ -3,51 +3,63 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4b5e79" />
     <title>Production Desk — Content Hub</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body class="production">
     <div id="devbar"></div>
-    <header class="topbar">
-      <div class="wrap wide topbar-row">
+    <main class="wrap">
+      <header class="page-head">
         <div>
           <h1>Production Desk</h1>
           <p id="summary" class="summary">Loading…</p>
         </div>
-        <div class="topbar-actions">
-          <a id="client-link" class="btn ghost" href="/client" hidden>View Damien's page</a>
-          <button id="new-video" class="btn primary">+ New video</button>
-        </div>
-      </div>
-    </header>
+        <button id="new-video" class="btn primary big"></button>
+      </header>
 
-    <main class="wrap wide">
-      <section aria-labelledby="h-todo">
-        <h2 id="h-todo">Your to-do</h2>
-        <div id="todo" class="cards todo"></div>
+      <div id="stats" class="stats"></div>
+      <nav id="tabs" class="pillbar" role="tablist" aria-label="Views"></nav>
+
+      <section id="panel-todo" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Your to-do</h2>
+            <p class="panel-help">Everything waiting on you, most urgent first. Click one to open it.</p>
+          </div>
+          <a id="client-link" class="btn" href="/client" hidden></a>
+        </div>
+        <div id="todo" class="cards"></div>
       </section>
 
-      <nav class="tabs" role="tablist" aria-label="Views">
-        <button role="tab" data-tab="board" class="tab">🗂 Board</button>
-        <button role="tab" data-tab="deadlines" class="tab">⏰ Deadlines</button>
-        <button role="tab" data-tab="calendar" class="tab">📅 Calendar</button>
-      </nav>
-
-      <section id="tab-board" class="tab-panel">
-        <p class="section-help">Click a card to open it. On a computer you can also drag cards between columns.</p>
+      <section id="panel-board" class="board-section" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Board</h2>
+            <p class="panel-help">One column per stage. Click a card to open it. On a computer you can drag cards between columns.</p>
+          </div>
+        </div>
         <div id="board" class="board"></div>
       </section>
-      <section id="tab-deadlines" class="tab-panel" hidden>
+
+      <section id="panel-deadlines" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Deadlines</h2>
+            <p class="panel-help">The next date for every video still in progress.</p>
+          </div>
+        </div>
         <div id="deadlines"></div>
       </section>
-      <section id="tab-calendar" class="tab-panel" hidden>
-        <p class="section-help legend">
-          <span class="cal-ev k-shoot">🎥 Shoot</span>
-          <span class="cal-ev k-edit">✂️ Edit due</span>
-          <span class="cal-ev k-publish">📤 Post</span>
+
+      <section id="panel-calendar" class="panel" hidden>
+        <div id="calendar"></div>
+        <p class="legend cal-legend">
+          <span><span class="cal-dot k-shoot"></span>Shoot</span>
+          <span><span class="cal-dot k-edit"></span>Edit due</span>
+          <span><span class="cal-dot k-publish"></span>Post</span>
         </p>
-        <div id="calendar" class="calendar"></div>
       </section>
     </main>
 

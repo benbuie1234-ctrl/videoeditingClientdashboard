@@ -3,57 +3,67 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4b5e79" />
     <title>Your Videos — Content Hub</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body class="client">
     <div id="devbar"></div>
-    <header class="topbar">
-      <div class="wrap">
-        <h1 id="hello">Your videos</h1>
-        <p id="summary" class="summary">Loading…</p>
-      </div>
-    </header>
-
-    <main class="wrap" id="app">
-      <section aria-labelledby="h-approve">
-        <h2 id="h-approve">👀 Needs your approval</h2>
-        <p class="section-help">Watch each one. Approve it, or tell Ben what to change.</p>
-        <div id="approve" class="cards"></div>
-      </section>
-
-      <section aria-labelledby="h-ready">
-        <h2 id="h-ready">✅ Ready to post</h2>
-        <p class="section-help">Get the video, copy the caption, post it, then tap “I posted it”.</p>
-        <div id="ready" class="cards"></div>
-      </section>
-
-      <section aria-labelledby="h-ideas">
-        <div class="section-title-row">
-          <h2 id="h-ideas">💡 Your ideas</h2>
-          <button id="add-idea" class="btn primary">+ Add an idea</button>
+    <main class="wrap">
+      <header class="page-head">
+        <div>
+          <h1 id="hello">Your Videos</h1>
+          <p id="summary" class="summary">Loading…</p>
         </div>
-        <p class="section-help">Drop video ideas here anytime. Ben will pick them up.</p>
-        <div id="ideas" class="cards"></div>
+      </header>
+
+      <div id="stats" class="stats"></div>
+      <nav id="tabs" class="pillbar" role="tablist" aria-label="Sections"></nav>
+
+      <section id="panel-approve" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Waiting for your approval</h2>
+            <p class="panel-help">Watch each one. Approve it, or tell Ben what to change.</p>
+          </div>
+        </div>
+        <div id="approve" class="cards grid"></div>
       </section>
 
-      <section aria-labelledby="h-works">
-        <h2 id="h-works">🎬 In the works</h2>
-        <p class="section-help">Being filmed or edited. Nothing for you to do yet.</p>
-        <div id="works" class="cards compact"></div>
+      <section id="panel-ready" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Ready to post</h2>
+            <p class="panel-help">Get the video, copy the caption, post it, then tap “I posted it”.</p>
+          </div>
+        </div>
+        <div id="ready" class="cards grid"></div>
       </section>
 
-      <section aria-labelledby="h-cal">
-        <h2 id="h-cal">📅 Posting calendar</h2>
-        <div id="calendar" class="calendar"></div>
+      <section id="panel-ideas" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Your ideas</h2>
+            <p class="panel-help">Drop video ideas here anytime. Ben will pick them up.</p>
+          </div>
+          <button id="add-idea" class="btn primary"></button>
+        </div>
+        <div id="ideas" class="cards grid"></div>
+        <h3 class="panel-title subhead">In the works</h3>
+        <p class="panel-help">Being filmed or edited. Nothing for you to do yet.</p>
+        <div id="works" class="cards"></div>
       </section>
 
-      <section>
-        <details class="posted">
-          <summary><h2>📤 Already posted</h2></summary>
-          <div id="posted" class="cards compact"></div>
-        </details>
+      <section id="panel-calendar" class="panel" hidden>
+        <div id="calendar"></div>
+      </section>
+
+      <section id="panel-posted" class="panel" hidden>
+        <div class="panel-head">
+          <h2 class="panel-title">Already posted</h2>
+        </div>
+        <div id="posted" class="cards"></div>
       </section>
     </main>
 

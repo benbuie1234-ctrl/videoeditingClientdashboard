@@ -1,10 +1,13 @@
 import {
   STAGES,
   STAGE,
-  FORMATS,
   WAITING_ON,
   el,
   clear,
+  icon,
+  renderPills,
+  statCard,
+  formatPills,
   linkButton,
   safeLink,
   toast,
@@ -24,15 +27,17 @@ let me;
 const calState = { month: new Date(new Date().getFullYear(), new Date().getMonth(), 1) };
 let showAllPosted = false;
 let drawer = null; // { id, dlg, refresh() }
+const TABS = ["todo", "board", "deadlines", "calendar"];
+let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
 const store = createStore(render);
 
 // What the next step is for each stage, from the production side.
 const NEXT = {
-  idea: { to: "needs_footage", label: "🎥 Send to filming", hint: "Add a shoot date and shot list first." },
-  needs_footage: { to: "in_edit", label: "✂️ Footage is in — send to editing", need: "raw_link", needMsg: "Paste the Raw footage link first, so Ben can find the clips." },
-  in_edit: { to: "in_review", label: "👀 Send to Damien for review", need: "final_link", needMsg: "Paste the Final video link first, so Damien can watch it." },
-  in_review: { to: "ready", label: "Mark approved without Damien", editorOnly: true, secondary: true },
-  ready: { to: "posted", label: "📤 Mark as posted" },
+  idea: { to: "needs_footage", icon: "video", label: "Send to filming", hint: "Add a shoot date and shot list first." },
+  needs_footage: { to: "in_edit", icon: "scissors", label: "Footage is in — send to editing", need: "raw_link", needMsg: "Paste the Raw footage link first, so Ben can find the clips." },
+  in_edit: { to: "in_review", icon: "eye", label: "Send to Damien for review", need: "final_link", needMsg: "Paste the Final video link first, so Damien can watch it." },
+  in_review: { to: "ready", icon: "check", label: "Mark approved without Damien", editorOnly: true, secondary: true },
+  ready: { to: "posted", icon: "send", label: "Mark as posted" },
 };
 
 const TODO_TEXT = {
@@ -52,30 +57,28 @@ async function init() {
   }
   const bar = devBar(me);
   if (bar) document.getElementById("devbar").append(bar);
-  if (me.role === "editor") document.getElementById("client-link").hidden = false;
-  document.getElementById("new-video").addEventListener("click", newVideo);
-
-  for (const t of document.querySelectorAll(".tab")) {
-    t.addEventListener("click", () => {
-      location.hash = t.dataset.tab;
-      showTab();
-    });
+  if (me.role === "editor") {
+    const link = document.getElementById("client-link");
+    link.append(icon("eye"), `View ${me.names.client}'s page`);
+    link.hidden = false;
   }
-  window.addEventListener("hashchange", showTab);
-  showTab();
+  const nv = document.getElementById("new-video");
+  nv.append(icon("plus"), "New video");
+  nv.addEventListener("click", newVideo);
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.slice(1);
+    if (TABS.includes(h)) {
+      tab = h;
+      render();
+    }
+  });
   store.refresh();
 }
 
-function showTab() {
-  const tab = ["board", "deadlines", "calendar"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "board";
-  for (const t of document.querySelectorAll(".tab")) {
-    const on = t.dataset.tab === tab;
-    t.classList.toggle("on", on);
-    t.setAttribute("aria-selected", on ? "true" : "false");
-  }
-  for (const name of ["board", "deadlines", "calendar"]) {
-    document.getElementById(`tab-${name}`).hidden = name !== tab;
-  }
+function setTab(k) {
+  tab = k;
+  history.replaceState(null, "", `#${k}`);
+  render();
 }
 
 // ---------------------------------------------------------------- helpers
@@ -108,25 +111,68 @@ function render() {
   }
   const active = store.videos.filter((v) => v.status !== "posted");
   const late = active.filter(isLate).length;
+  const mine = myTodo();
+  if (!tab) tab = mine.length ? "todo" : "board";
   summary.textContent =
     `Hi ${me.name}. ${active.length} video${active.length === 1 ? "" : "s"} in progress` +
-    (late ? ` · ⚠ ${late} overdue` : "") +
+    (late ? `, ${late} overdue` : "") +
+    "." +
     (store.error ? ` (${store.error})` : "");
 
-  renderTodo();
+  renderStats(mine, active, late);
+  renderPills(
+    document.getElementById("tabs"),
+    [
+      { key: "todo", label: "Your to-do", count: mine.length },
+      { key: "board", label: "Board" },
+      { key: "deadlines", label: "Deadlines" },
+      { key: "calendar", label: "Calendar" },
+    ],
+    tab,
+    setTab,
+  );
+  for (const t of TABS) document.getElementById(`panel-${t}`).hidden = t !== tab;
+
+  renderTodo(mine);
   renderBoard();
   renderDeadlines();
   renderCalendarTab();
   if (drawer) drawer.refresh();
 }
 
-function renderTodo() {
-  const box = clear(document.getElementById("todo"));
-  const mine = store.videos
+function myTodo() {
+  return store.videos
     .filter((v) => WAITING_ON[v.status] === me.role)
     .sort((a, b) => (keyDate(a).date || "9999").localeCompare(keyDate(b).date || "9999"));
+}
+
+function renderStats(mine, active, late) {
+  const box = clear(document.getElementById("stats"));
+  const weekEnd = new Date();
+  weekEnd.setDate(weekEnd.getDate() + 7);
+  const dueSoon = active.filter((v) => {
+    const k = keyDate(v);
+    return v.status !== "idea" && k.date && daysFromToday(k.date) >= 0 && daysFromToday(k.date) <= 7;
+  }).length;
+  const month = todayStr().slice(0, 7);
+  const monthName = new Date().toLocaleDateString(undefined, { month: "long" });
+  const posted = store.videos.filter((v) => v.status === "posted" && (v.publish_date || "").startsWith(month)).length;
+  box.append(
+    statCard({ iconName: "todo", label: "Your to-do", value: String(mine.length), note: mine.length ? "Waiting on you" : "All clear" }),
+    statCard({ iconName: "alert", label: "Overdue", value: String(late), note: late ? "Past their date" : "Nothing late", tone: late ? "alert" : "" }),
+    statCard({ iconName: "clock", label: "Next 7 days", value: String(dueSoon), note: "Shoots, edits and posts" }),
+    statCard({ iconName: "trend", label: "Posted", value: String(posted), note: `In ${monthName}` }),
+  );
+}
+
+function stageEyebrow(v) {
+  return el("span", { class: "eyebrow" }, el("span", { class: "bar" }), STAGE[v.status].label);
+}
+
+function renderTodo(mine) {
+  const box = clear(document.getElementById("todo"));
   if (!mine.length) {
-    box.append(el("p", { class: "empty", text: "Nothing waiting on you. 🎉" }));
+    box.append(el("p", { class: "empty", text: "Nothing waiting on you right now." }));
     return;
   }
   for (const v of mine) {
@@ -135,10 +181,10 @@ function renderTodo() {
       el(
         "button",
         { class: `card todo-card s-${v.status}${isLate(v) ? " late" : ""}`, onclick: () => openDrawer(v.id) },
-        el("div", { class: "todo-stage", text: `${STAGE[v.status].icon} ${STAGE[v.status].label}` }),
-        el("div", { class: "card-title", text: v.title }),
-        el("div", { class: "muted", text: TODO_TEXT[v.status] || "" }),
-        k.date ? el("div", { class: `when${isLate(v) ? " late" : ""}`, text: `${k.what} ${relDate(k.date)}` }) : null,
+        el("div", { class: "card-top" }, stageEyebrow(v), v.format ? el("span", { class: "chip", text: v.format }) : null),
+        el("h3", { class: "card-title", text: v.title }),
+        el("p", { class: "todo-hint", text: TODO_TEXT[v.status] || "" }),
+        k.date ? el("span", { class: `when${isLate(v) ? " late" : ""}` }, icon(isLate(v) ? "alert" : "calendar", 16), `${k.what} ${relDate(k.date)}`) : null,
       ),
     );
   }
@@ -161,13 +207,10 @@ function boardCard(v) {
       },
       ondragend: () => card.classList.remove("dragging"),
     },
-    el("div", { class: "card-title", text: v.title }),
-    el(
-      "div",
-      { class: "meta" },
-      v.format ? el("span", { class: "chip", text: v.format }) : null,
-      k.date ? el("span", { class: `chip date${isLate(v) ? " late" : ""}`, text: `${k.what} ${fmtDate(k.date)}` }) : null,
-    ),
+    el("div", { class: "card-top" }, el("span", { class: "eyebrow" }, el("span", { class: "bar" }), v.format || "No format yet")),
+    el("h3", { class: "card-title", text: v.title }),
+    v.hook && v.hook.trim() ? el("p", { class: "quote", text: v.hook.trim() }) : null,
+    k.date ? el("div", { class: "meta" }, el("span", { class: `chip${isLate(v) ? " late" : " blue"}` }, icon("calendar", 14), `${k.what} ${fmtDate(k.date)}`)) : null,
     el(
       "div",
       { class: "card-foot" },
@@ -175,9 +218,9 @@ function boardCard(v) {
       el(
         "span",
         { class: "icons" },
-        safeLink(v.raw_link) ? el("span", { title: "Has raw footage link", text: "🎞" }) : null,
-        safeLink(v.final_link) ? el("span", { title: "Has final video link", text: "🎬" }) : null,
-        comments ? el("span", { title: `${comments} message(s)`, text: `💬${comments}` }) : null,
+        safeLink(v.raw_link) ? el("span", { title: "Has raw footage link", "aria-label": "Has raw footage link" }, icon("video", 15)) : null,
+        safeLink(v.final_link) ? el("span", { title: "Has final video link", "aria-label": "Has final video link" }, icon("play", 15)) : null,
+        comments ? el("span", { class: "icons", title: `${comments} message(s)` }, icon("message", 15), String(comments)) : null,
       ),
     ),
   );
@@ -223,7 +266,7 @@ function renderBoard() {
           if (v && v.status !== s.key) moveTo(v, s.key);
         },
       },
-      el("div", { class: "col-head" }, el("span", { text: `${s.icon} ${s.label}` }), el("span", { class: "count", text: total })),
+      el("div", { class: "col-head" }, el("span", { text: s.label }), el("span", { class: "count", text: total })),
       body,
     );
     board.append(col);
@@ -253,8 +296,8 @@ function renderDeadlines() {
         el(
           "tr",
           { class: "clickable", onclick: () => openDrawer(v.id) },
-          el("td", {}, el("button", { class: "linklike strong", text: v.title })),
-          el("td", { text: `${STAGE[v.status].icon} ${STAGE[v.status].label}` }),
+          el("td", { class: "title-cell" }, el("button", { class: "linklike", text: v.title })),
+          el("td", { class: `s-${v.status}` }, stageEyebrow(v)),
           el("td", { text: whoName(WAITING_ON[v.status]) }),
           dateCell(v.shoot_date, v.status === "needs_footage" && v.shoot_date && daysFromToday(v.shoot_date) < 0),
           dateCell(v.delivery_date, v.status === "in_edit" && v.delivery_date && daysFromToday(v.delivery_date) < 0),
@@ -270,11 +313,17 @@ function renderCalendarTab() {
   const events = [];
   for (const v of store.videos) {
     const open = () => openDrawer(v.id);
-    if (v.shoot_date && v.status !== "idea") events.push({ date: v.shoot_date, label: `🎥 ${v.title}`, kind: "k-shoot", onClick: open });
-    if (v.delivery_date && v.status !== "idea") events.push({ date: v.delivery_date, label: `✂️ ${v.title}`, kind: "k-edit", onClick: open });
-    if (v.publish_date) events.push({ date: v.publish_date, label: `📤 ${v.title}`, kind: "k-publish", onClick: open });
+    if (v.shoot_date && v.status !== "idea") events.push({ date: v.shoot_date, label: `Shoot: ${v.title}`, kind: "k-shoot", onClick: open });
+    if (v.delivery_date && v.status !== "idea") events.push({ date: v.delivery_date, label: `Edit due: ${v.title}`, kind: "k-edit", onClick: open });
+    if (v.publish_date) events.push({ date: v.publish_date, label: `Post: ${v.title}`, kind: "k-publish", fill: v.status === "posted", onClick: open });
   }
-  renderCalendar(document.getElementById("calendar"), events, calState);
+  renderCalendar(document.getElementById("calendar"), events, calState, {
+    footer: (ym, list) => {
+      const posts = list.filter((e) => e.kind === "k-publish").length;
+      const month = calState.month.toLocaleDateString(undefined, { month: "long" });
+      return `${posts} post${posts === 1 ? "" : "s"} in ${month}. Blue days have a video that went out.`;
+    },
+  });
 }
 
 // ---------------------------------------------------------------- moves
@@ -304,7 +353,7 @@ async function newVideo() {
     title: "New video",
     message: "Give it a working title. You can fill in everything else next.",
     confirmLabel: "Create",
-    input: { placeholder: "e.g. Door-knocking in the rain", required: "Please give it a title." },
+    input: { placeholder: "e.g. Door-knocking in the rain", required: "Please give it a title.", single: true },
   });
   if (!title) return;
   try {
@@ -399,7 +448,8 @@ function openDrawer(id) {
       }
     });
     fields[field] = input;
-    return el("label", { class: opts.cls || "" }, label, input);
+    if (opts.cls) input.classList.add(opts.cls);
+    return el("label", {}, label ? el("span", { class: "field-label", text: label }) : null, input);
   }
 
   function dateField(field, label) {
@@ -407,7 +457,7 @@ function openDrawer(id) {
     input.value = v0[field] || "";
     input.addEventListener("change", () => save(field, input.value || null));
     fields[field] = input;
-    return el("label", {}, label, input);
+    return el("label", {}, el("span", { class: "field-label", text: label }), input);
   }
 
   function linkField(field, label, placeholder) {
@@ -416,7 +466,7 @@ function openDrawer(id) {
     const openBtn = el("span", { class: "link-open" });
     const update = () => {
       clear(openBtn);
-      const a = linkButton(fields[field].value.trim(), "Open ↗", "btn small");
+      const a = linkButton(fields[field].value.trim(), "Open", "btn", "external");
       if (a) openBtn.append(a);
     };
     fields[field].addEventListener("input", update);
@@ -426,11 +476,9 @@ function openDrawer(id) {
     return wrap;
   }
 
-  const format = el("select", { class: "input" }, el("option", { value: "" }, "—"), FORMATS.map((f) => el("option", { value: f }, f)));
-  format.value = v0.format || "";
-  format.addEventListener("change", () => save("format", format.value || null));
+  const format = formatPills(v0.format, (val) => save("format", val));
 
-  const stage = el("select", { class: "input" }, STAGES.map((s) => el("option", { value: s.key }, `${s.icon} ${s.label}`)));
+  const stage = el("select", { class: "input" }, STAGES.map((s) => el("option", { value: s.key }, s.label)));
   stage.value = v0.status;
   stage.addEventListener("change", async () => {
     flush();
@@ -445,9 +493,10 @@ function openDrawer(id) {
 
   const nextBox = el("div", { class: "next-box" });
   const who = el("p", { class: "muted" });
+  const headEyebrow = el("span", { class: "eyebrow" });
   const commentsBox = el("div", { class: "comments" });
   const commentInput = el("textarea", { class: "input", rows: 2, placeholder: "Write a message… (Damien can see these)" });
-  const commentBtn = el("button", { class: "btn", type: "button" }, "Send");
+  const commentBtn = el("button", { class: "btn primary", type: "button" }, icon("send", 16), "Send");
   commentBtn.addEventListener("click", async () => {
     const body = commentInput.value.trim();
     if (!body) return;
@@ -468,7 +517,7 @@ function openDrawer(id) {
       ? el(
           "button",
           {
-            class: "btn ghost danger-text",
+            class: "btn text danger-text",
             type: "button",
             onclick: async () => {
               const v = store.byId(id) || v0;
@@ -490,40 +539,47 @@ function openDrawer(id) {
               }
             },
           },
+          icon("trash", 16),
           "Delete video",
         )
       : null;
 
   const dlg = el(
     "dialog",
-    { class: "drawer", "aria-label": "Video details" },
+    { class: "editor", "aria-label": "Video details" },
     el(
       "div",
-      { class: "drawer-head" },
-      el("button", { class: "btn small ghost", type: "button", onclick: () => dlg.close(), "aria-label": "Close" }, "✕ Close"),
-      status,
+      { class: "editor-head" },
+      headEyebrow,
+      el(
+        "div",
+        { class: "icons" },
+        status,
+        el("button", { class: "round", type: "button", onclick: () => dlg.close(), "aria-label": "Close", title: "Close" }, icon("x")),
+      ),
     ),
     el(
       "div",
-      { class: "drawer-body" },
-      textField("title", "Title", { max: 200, cls: "title-field" }),
+      { class: "editor-body" },
+      textField("title", "", { max: 200, cls: "title-input" }),
       who,
       nextBox,
-      el("div", { class: "grid2" }, el("label", {}, "Stage", stage), el("label", {}, "Format", format)),
-      el("h4", { text: "🔗 Links" }),
+      el("label", {}, el("span", { class: "field-label", text: "Stage" }), stage),
+      el("div", { class: "field" }, el("span", { class: "field-label", text: "Format" }), format),
+      el("h4", { class: "section-label" }, icon("link"), "Links"),
       linkField("raw_link", "Raw footage link", "Paste the Google Drive / Dropbox folder link"),
       linkField("final_link", "Final video link", "Paste the link to the finished video"),
-      el("h4", { text: "📅 Dates" }),
+      el("h4", { class: "section-label" }, icon("calendar"), "Dates"),
       el("div", { class: "grid3" }, dateField("shoot_date", "Shoot"), dateField("delivery_date", "Edit due"), dateField("publish_date", "Post")),
-      el("h4", { text: "📝 Content" }),
+      el("h4", { class: "section-label" }, icon("pencil"), "Content"),
       textField("hook", "Hook / text on screen", { multiline: true }),
       textField("shot_list", "Shot list / filming notes", { multiline: true, rows: 4 }),
       textField("caption", "Caption (Damien copies this)", { multiline: true, rows: 4 }),
       textField("editor_notes", "Editor notes", { multiline: true }),
-      el("h4", { text: "💬 Messages" }),
+      el("h4", { class: "section-label" }, icon("message"), "Messages"),
       commentsBox,
       el("div", { class: "comment-new" }, commentInput, commentBtn),
-      deleteBtn ? el("div", { class: "drawer-foot" }, deleteBtn) : null,
+      deleteBtn ? el("div", { class: "editor-foot" }, deleteBtn) : null,
     ),
   );
 
@@ -534,7 +590,7 @@ function openDrawer(id) {
       return;
     }
     if (document.activeElement !== stage) stage.value = v.status;
-    if (document.activeElement !== format) format.value = v.format || "";
+    format.setValue(v.format || null);
     // Pick up changes saved elsewhere, except in the box being typed in.
     for (const [f, input] of Object.entries(fields)) {
       if (document.activeElement === input || pending.has(f)) continue;
@@ -545,9 +601,9 @@ function openDrawer(id) {
         input.dispatchEvent(new Event("synced"));
       }
     }
-    who.textContent = WAITING_ON[v.status]
-      ? `${STAGE[v.status].icon} ${STAGE[v.status].label} · waiting on ${whoName(WAITING_ON[v.status])}`
-      : "📤 Posted";
+    dlg.className = `editor s-${v.status}`;
+    clear(headEyebrow).append(el("span", { class: "bar" }), STAGE[v.status].label);
+    who.textContent = WAITING_ON[v.status] ? `Waiting on ${whoName(WAITING_ON[v.status])}` : `Posted${v.publish_date ? ` ${fmtDate(v.publish_date)}` : ""}`;
 
     clear(nextBox);
     const n = NEXT[v.status];
@@ -556,7 +612,7 @@ function openDrawer(id) {
       nextBox.append(el("p", { class: "muted", text: `Now with ${whoName(WAITING_ON[v.status])}. Nothing more for you to do here.` }));
     }
     if (n && myTurn && (!n.editorOnly || me.role === "editor")) {
-      const btn = el("button", { class: n.secondary ? "btn small ghost" : "btn primary big", type: "button" }, n.label);
+      const btn = el("button", { class: n.secondary ? "btn small" : "btn primary big", type: "button" }, icon(n.icon, n.secondary ? 15 : 18), n.label);
       btn.addEventListener("click", async () => {
         flush();
         if (n.need && !safeLink(fields[n.need].value.trim())) {
@@ -573,7 +629,7 @@ function openDrawer(id) {
           el(
             "button",
             {
-              class: "btn small ghost",
+              class: "btn small",
               type: "button",
               onclick: async () => {
                 flush();
@@ -585,7 +641,7 @@ function openDrawer(id) {
                 await save("status", "ready");
               },
             },
-            "or skip review → Ready to post",
+            "or skip review, straight to Ready to post",
           ),
         );
       }

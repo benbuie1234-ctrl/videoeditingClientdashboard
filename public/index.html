@@ -3,23 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4b5e79" />
     <title>Content Hub</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body>
     <div id="devbar"></div>
-    <main class="wrap home">
-      <h1>🎬 Damien May — Content Hub</h1>
-      <p class="summary">Where do you want to go?</p>
+    <main class="wrap">
+      <header class="page-head">
+        <div>
+          <h1>Content Hub</h1>
+          <p class="summary">Damien May's videos. Where do you want to go?</p>
+        </div>
+      </header>
       <div class="home-links">
-        <a class="home-link" href="/production">
-          <span class="home-icon">🎛</span>
+        <a class="home-link" href="/production" data-icon="board">
           <strong>Production Desk</strong>
-          <span>For Ben &amp; the videographer: the board, deadlines and calendar.</span>
+          <span>For you and the videographer: to-do, board, deadlines and calendar.</span>
         </a>
-        <a class="home-link" href="/client">
-          <span class="home-icon">👋</span>
+        <a class="home-link" href="/client" data-icon="eye">
           <strong>Damien's page</strong>
           <span>See exactly what Damien sees.</span>
         </a>
